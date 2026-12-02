@@ -248,7 +248,7 @@ def check_works(lock):
         out.append(Check("warn", area, "PATH에서 jaix 가 깐 nworks 가 안 보임 — 스킬이 부르지 못함",
                          f"{works.link_dir()} 를 PATH에 추가하고 jaix setup"))
     if not works.saved_client():
-        out.append(Check("warn", "웍스 기관 앱 정보", "없음 — 원내망에서 받아야 함", "원내망(사무실·VPN)에서 jaix setup"))
+        out.append(Check("warn", "웍스 기관 앱 정보", "없음 — 처음 한 번은 원내망에서 받아야 함(그 뒤로는 원외에서도 됨)", "원내망(사무실·VPN)에서 jaix setup 한 번"))
     elif not works.logged_in():
         out.append(Check("warn", "웍스 로그인", "아직 안 함 — 처음 쓸 때 한 번", "jaix connect works"))
     else:
