@@ -5,7 +5,8 @@
 - nworks 는 jaix 데이터 폴더(works/)에 npm 으로 깔고 무결성 해시를 대조한다. 다르면 지우고 실패로 둔다.
   설치 스크립트는 돌리지 않는다(--ignore-scripts). 외부 개인 개발자 패키지라서다.
 - 기관 앱 Client ID/Secret 은 공개 저장소에 둘 수 없어 IP 게이트가 걸린 원내 위치(client_source)에서만 받는다.
-  원외면 건너뛰고 doctor 가 안내한다. jaix 는 비밀을 화면·기록에 쓰지 않는다.
+  원외면 건너뛰고 doctor 가 안내한다. 한 번 받으면 저장해 두고, 웍스 로그인·API 자체는 원외에서도 된다
+  (2026-12-02 원외 실측, #219). jaix 는 비밀을 화면·기록에 쓰지 않는다.
 - 로그인(`jaix works login`)은 비밀을 명령줄 인자가 아니라 환경변수로 넘기고, 스코프를 반드시 명시한다
   (nworks 기본값은 전체 스코프라 기관 앱에 없는 스코프가 섞여 웍스가 로그인을 통째로 거절한다).
 """
@@ -274,7 +275,7 @@ def ensure(lock, log, dry_run=False, offline=False):
     elif saved_client():
         log("  웍스: 원내 위치에 닿지 않음 — 전에 받은 기관 앱 정보를 그대로 씀")
     else:
-        log("  웍스: 기관 앱 정보를 받지 못함(원내망 필요) → 원내망(사무실·VPN)에서 `jaix setup` 다시 실행")
+        log("  웍스: 기관 앱 정보를 받지 못함 — 처음 한 번만 원내망(사무실·VPN)에서 `jaix setup` 필요(받은 뒤로는 원외에서도 웍스가 됨)")
     return {"status": status, "client": bool(client or saved_client())}
 
 
@@ -291,7 +292,7 @@ def login(log):
         return 1
     client = saved_client()
     if not client:
-        log("기관 앱 정보가 없습니다 → 원내망(사무실·VPN)에서 `jaix setup` 을 다시 실행하세요.")
+        log("기관 앱 정보가 없습니다. 웍스는 원외에서도 쓸 수 있지만, 이 정보는 처음 한 번 원내망(사무실·VPN)에서 받아야 합니다 → 사무실에서 `jaix setup` 을 한 번 실행하세요.")
         return 1
     try:
         scope = json.loads(saved_spec_file().read_text(encoding="utf-8"))["scope"]
