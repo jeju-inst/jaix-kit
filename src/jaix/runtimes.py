@@ -264,9 +264,7 @@ def _extract(archive, rt):
                 z.extractall(tmp)
                 top = [p for p in Path(tmp).iterdir()]
                 root = top[0] if len(top) == 1 and top[0].is_dir() else Path(tmp)
-                if dest.exists():
-                    shutil.rmtree(dest)
-                shutil.move(str(root), dest)
+                _swap_in(root, dest)
             return
         bindir = paths.bin_dir()
         bindir.mkdir(parents=True, exist_ok=True)
@@ -275,6 +273,31 @@ def _extract(archive, rt):
             if not info.is_dir() and name.lower().endswith((".exe", ".dll")):
                 with z.open(info) as src, open(bindir / name, "wb") as out:
                     shutil.copyfileobj(src, out)
+
+
+class InUse(OSError):
+    """옛 사본을 쓰는 프로그램이 있어 바꾸지 못함. 옛 사본은 손대지 않았다."""
+
+
+def _swap_in(new, dest):
+    """new 폴더를 dest 자리로. 옛 사본은 먼저 이름만 바꾼다 — 쓰는 중이면(Windows: 열린 jvm.dll 등) 이름 바꾸기에서
+    통째로 막히므로, rmtree 처럼 java.exe 부터 지우다 중간에 멈춰 옛 사본을 망가뜨리지 않는다(#223)."""
+    old = dest.with_name(dest.name + ".old")
+    if old.exists():
+        shutil.rmtree(old, ignore_errors=True)
+    if dest.exists():
+        try:
+            dest.rename(old)
+        except PermissionError as e:
+            raise InUse(f"{dest} 를 쓰는 프로그램이 켜져 있음") from e
+    try:
+        shutil.move(str(new), dest)
+    except BaseException:
+        shutil.rmtree(dest, ignore_errors=True)
+        if old.exists():
+            old.rename(dest)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
 
 
 def _run_sfx(file, rt, run=None):
@@ -286,7 +309,10 @@ def _run_sfx(file, rt, run=None):
     if old.exists():
         shutil.rmtree(old, ignore_errors=True)
     if dest.exists():
-        dest.rename(old)  # git.exe 가 쓰이는 중이면 PermissionError — 옛 사본을 반쯤 지우지 않는다
+        try:
+            dest.rename(old)  # git.exe 가 쓰이는 중이면 PermissionError — 옛 사본을 반쯤 지우지 않는다
+        except PermissionError as e:
+            raise InUse(f"{dest} 를 쓰는 프로그램이 켜져 있음") from e
     try:
         r = (run or subprocess.run)([str(file), f"-o{dest}", "-y"], capture_output=True, creationflags=paths.NO_WINDOW, timeout=900)
         if r.returncode != 0 or not (dest / rt.path_subdir).is_dir():
@@ -392,6 +418,14 @@ def ensure(rt, log, dry_run=False, upgrade=False):
                 return found
     try:
         winenv.add_to_path([install_portable(rt, log)])
+    except InUse:  # 새 판으로 못 바꿨을 뿐 지금 사본은 그대로 — 실패로 세지 않는다(#223)
+        now = find(rt)
+        if ok(rt, now):
+            log(f"  {rt.label}: [주의] 이 사본을 쓰는 프로그램(HWP 변환기 등)이 켜져 있어 새 판으로 바꾸지 못했습니다."
+                f" 지금 판 {now.version or ''}을 그대로 씁니다(동작에는 지장 없음). 다음 업데이트 때 다시 바꿉니다.")
+            return now
+        log(f"  {rt.label}: 설치 실패 — 쓰는 프로그램이 켜져 있음. 그 프로그램을 끄거나 PC를 다시 시작한 뒤 다시 실행하세요")
+        return now
     except Exception as e:  # 한 런타임이 막혀도 나머지는 계속 깐다. doctor가 남은 것을 알려 준다
         log(f"  {rt.label}: 설치 실패 — {e}" + (f"\n    {AV_HINT}" if av_blocked(e) else ""))
         return find(rt)
