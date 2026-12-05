@@ -3083,6 +3083,52 @@ def test_portablegit_failed_unpack_restores_previous_copy(isolated, monkeypatch)
     assert (prev / "git.exe").read_bytes() == b"prev" and not (paths.jaix_home() / "git.old").exists()
 
 
+def _jre_zip(path, marker=b"new"):
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("jdk-21.0.13.1+2-jre/bin/java.exe", marker)
+        z.writestr("jdk-21.0.13.1+2-jre/lib/modules", b"m")
+    return path
+
+
+def test_tree_runtime_replaces_old_copy_whole(isolated):
+    rt = runtimes.BY_KEY["java"]
+    dest = paths.jaix_home() / "jre"
+    (dest / "bin").mkdir(parents=True)
+    (dest / "bin" / "java.exe").write_bytes(b"old")
+    (dest / "stale.txt").write_bytes(b"x")
+    runtimes._extract(_jre_zip(isolated / "jre.zip"), rt)
+    assert (dest / "bin" / "java.exe").read_bytes() == b"new" and not (dest / "stale.txt").exists()
+    assert not (paths.jaix_home() / "jre.old").exists()
+
+
+def test_tree_runtime_in_use_leaves_old_copy_untouched(isolated, monkeypatch):
+    """#223: HWP 변환기가 JRE 를 쓰는 중이면 rmtree 가 java.exe 부터 지우다 멈춰 옛 사본이 망가졌다."""
+    rt = runtimes.BY_KEY["java"]
+    dest = paths.jaix_home() / "jre"
+    (dest / "bin").mkdir(parents=True)
+    (dest / "bin" / "java.exe").write_bytes(b"old")
+    real = Path.rename
+    monkeypatch.setattr(Path, "rename", lambda self, t: (_ for _ in ()).throw(PermissionError(5, "denied"))
+                        if self == dest else real(self, t))
+    with pytest.raises(runtimes.InUse):
+        runtimes._extract(_jre_zip(isolated / "jre.zip"), rt)
+    assert (dest / "bin" / "java.exe").read_bytes() == b"old"
+
+
+def test_ensure_in_use_but_usable_is_warning_not_failure(isolated, monkeypatch):
+    rt = runtimes.BY_KEY["java"]
+    monkeypatch.setattr(runtimes, "IS_WIN", True)
+    have = runtimes.Found(str(paths.jaix_home() / "jre" / "bin" / "java.exe"), "21.0.13", 21, managed=True)
+    monkeypatch.setattr(runtimes, "find", lambda r: have)
+    monkeypatch.setattr(runtimes, "_winget", lambda *a, **k: pytest.fail("winget 을 부름"))
+    monkeypatch.setattr(runtimes, "install_portable", lambda r, log: (_ for _ in ()).throw(runtimes.InUse("busy")))
+    lines = []
+    found = runtimes.ensure(rt, lines.append, upgrade=True)
+    assert runtimes.ok(rt, found) and found.version == "21.0.13"
+    assert any("[주의]" in line and "HWP 변환기" in line for line in lines)
+    assert not any("설치 실패" in line for line in lines)
+
+
 def test_pinned_sha_mismatch_refuses_to_install(isolated, monkeypatch):
     rt = runtimes.BY_KEY["uv"]
     _serve_pinned(monkeypatch, "uv", {"uv.exe": b"evil"}, sha="0" * 64)

@@ -100,7 +100,7 @@ def status_works(lock):
     if not works.cli():
         return Status("works", "unavailable", "웍스 도구가 설치되지 않음 — jaix setup")
     if not works.saved_client():
-        return Status("works", "unavailable", "기관 앱 정보가 없음 — 원내망(사무실·VPN)에서 jaix setup")
+        return Status("works", "unavailable", "기관 앱 정보가 없음 — 처음 한 번만 원내망(사무실·VPN)에서 jaix setup(그 뒤로는 원외에서도 됨)")
     return Status("works", "missing", "아직 로그인 안 함")
 
 
