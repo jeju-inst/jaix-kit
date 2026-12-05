@@ -170,8 +170,8 @@
         "source": "git-subdir",
         "url": "https://github.com/jeju-inst/jaix-kit.git",
         "path": "plugins/jaix-help",
-        "ref": "v2026.11.25.5",
-        "sha": "206431b56f2930c89c8341c7be4eb52dce52b229"
+        "ref": "v2026.12.03.2",
+        "sha": "a058c38aebba9c74ee9e9c0e0494a6292cec2933"
       },
       "homepage": "https://github.com/jeju-inst/jaix-kit",
       "metadata": {
@@ -179,7 +179,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.25.5"
+      "version": "2026.12.03.2"
     },
     {
       "name": "ji-calendar",
