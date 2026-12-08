@@ -3624,6 +3624,49 @@ def test_refresh_kit_failure_keeps_record_and_no_restart(isolated, monkeypatch, 
     assert "kit" not in hermesbot.recorded()["slack"] and any("OSError" in l for l in lines)
 
 
+def test_refresh_kit_registers_heartbeat_before_restart(isolated, monkeypatch, tmp_path):
+    """새 판에 heartbeat.py 가 있으면 install.py 뒤·재시작 전에 생존 신호를 등록한다(hermes-slackbot#39)."""
+    calls, kit = _kit_ready(monkeypatch, tmp_path)
+    (kit / "scripts" / "heartbeat.py").write_text("", encoding="utf-8")
+    assert REAL_REFRESH_KIT("/x/hermes", "namun", print)
+    beat = ["python", str(kit / "scripts" / "heartbeat.py"), "install", "--kit", hermesbot.SLACKBOT_SHA]
+    assert calls == [["python", str(kit / "scripts" / "install.py"), "namun"], beat, ["hermes", "gateway", "restart"]]
+
+
+def test_refresh_kit_heartbeat_failure_is_not_fatal(isolated, monkeypatch, tmp_path):
+    calls, kit = _kit_ready(monkeypatch, tmp_path)
+    (kit / "scripts" / "heartbeat.py").write_text("", encoding="utf-8")
+    real = hermesbot._run
+    monkeypatch.setattr(hermesbot, "_run", lambda cmd, log, timeout=600:
+                        (False, "x") if "heartbeat.py" in str(cmd[1]) else real(cmd, log, timeout))
+    lines = []
+    assert REAL_REFRESH_KIT("/x/hermes", "namun", lines.append)
+    assert hermesbot.recorded()["slack"]["kit"] == hermesbot.SLACKBOT_SHA
+    assert ["hermes", "gateway", "restart"] in calls
+    assert any("생존 신호 등록 실패" in l for l in lines)
+
+
+def test_refresh_kit_skips_heartbeat_when_install_fails(isolated, monkeypatch, tmp_path):
+    calls, kit = _kit_ready(monkeypatch, tmp_path, install_ok=False)
+    (kit / "scripts" / "heartbeat.py").write_text("", encoding="utf-8")
+    assert not REAL_REFRESH_KIT("/x/hermes", "namun", print)
+    assert not any("heartbeat.py" in str(c) for c in calls)
+
+
+@pytest.mark.parametrize("setup_ok", [True, False])
+def test_setup_pc_registers_heartbeat_only_after_success(isolated, monkeypatch, tmp_path, setup_ok):
+    kit = tmp_path / "kit"
+    (kit / "scripts").mkdir(parents=True)
+    (kit / "scripts" / "heartbeat.py").write_text("", encoding="utf-8")
+    monkeypatch.setattr(hermesbot, "_slackbot_dir", lambda workdir: kit)
+    monkeypatch.setattr(hermesbot, "_run_stream", lambda cmd, log, timeout=600: (setup_ok, "out"))
+    runs = []
+    monkeypatch.setattr(hermesbot, "_run", lambda cmd, log, timeout=600: runs.append(cmd) or (True, ""))
+    assert hermesbot._setup_pc("/x/python", "demo", "U0X", {"bot_token": "xoxb-x"}, [], print) == (setup_ok, "out")
+    assert runs == ([["/x/python", str(kit / "scripts" / "heartbeat.py"), "install", "--kit", hermesbot.SLACKBOT_SHA]]
+                    if setup_ok else [])
+
+
 def test_quiet_refresh_kit_failure_does_not_fail_update(isolated, monkeypatch):
     monkeypatch.setattr(hermesbot, "_run", _hermes_fake_run([]))
     monkeypatch.setattr(hermesbot, "builtin_skills", lambda: [])
