@@ -4178,6 +4178,16 @@ def test_hermes_remove_keeps_copy_of_self_made_bot(isolated, monkeypatch):
     assert any(kept.name in m for m in seen) and not any("TOKEN=" in m for m in seen)
 
 
+def test_hermes_remove_backup_failure_leaves_bot_running(isolated, monkeypatch):
+    calls = []
+    home, vbs = _remove_ready(isolated, monkeypatch, calls)
+    hermesbot._save_record({"status": "foreign", "foreign_bot": "mybot"})
+    monkeypatch.setattr(hermesbot.shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(OSError("disk full")))
+    assert hermesbot.cmd_remove(argparse.Namespace(yes=True, dry_run=False), print) == 1
+    assert calls == [] and vbs.exists()                                   # gateway 를 건드리지 않음
+    assert "SLACK_BOT_TOKEN=x" in (home / ".env").read_text(encoding="utf-8")
+
+
 def test_hermes_remove_jaix_bot_keeps_no_copy(isolated, monkeypatch):
     calls = []
     home, _ = _remove_ready(isolated, monkeypatch, calls)  # 연결 기록에 jaix 아이디가 있음

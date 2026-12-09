@@ -1958,6 +1958,14 @@ def cmd_remove(args, log, ask=None):
         if not _confirm("계속할까요? [y/N] ", ask):
             log("그만둡니다. 아무것도 바꾸지 않았습니다.")
             return 1
+    if keep:  # 봇을 멈추기 전에 — 보관이 안 되면 아무것도 바꾸지 않고 끝낸다(봇은 그대로 돈다)
+        try:
+            shutil.copy2(home / ".env", keep)
+            os.chmod(keep, 0o600)
+            log(f"    직접 만든 봇의 .env 를 보관함: {keep} (되돌리려면 이 파일을 .env 로 복사한 뒤 hermes gateway install)")
+        except OSError as e:
+            log(f"    .env 를 보관하지 못해 아무것도 바꾸지 않고 멈춥니다({type(e).__name__}) — 봇은 그대로 돕니다")
+            return 1
     ok = True
     hermes = find_hermes()
     if hermes:
@@ -1970,14 +1978,6 @@ def cmd_remove(args, log, ask=None):
         except OSError as e:
             log(f"    시작프로그램 항목을 지우지 못함: {Path(entry).name} ({type(e).__name__})")
             ok = False
-    if keep:
-        try:
-            shutil.copy2(home / ".env", keep)
-            os.chmod(keep, 0o600)
-            log(f"    직접 만든 봇의 .env 를 보관함: {keep} (되돌리려면 이 파일을 .env 로 복사한 뒤 hermes gateway install)")
-        except OSError as e:
-            log(f"    .env 를 보관하지 못해 토큰을 지우지 않고 멈춥니다({type(e).__name__})")
-            return 1
     scrubbed = 0
     for f in _token_files(home):  # setup_pc 백업에도 토큰이 들어 있다
         try:
