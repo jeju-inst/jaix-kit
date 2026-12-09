@@ -37,7 +37,7 @@ TTL_HOURS = 72
 CODE_RE = re.compile(r"^JX-[A-Z2-7]{26}$")
 # setup_pc.py 를 받는 커밋(z0nam/hermes-slackbot). 바꿀 때는 그 저장소의 시험을 확인하고 올린다
 SLACKBOT_REPO = "z0nam/hermes-slackbot"
-SLACKBOT_SHA = "27a21770274d09e07c1c6e7c0c2254d932453942"  # hermes-slackbot#35: slack-tools 채널 캔버스(user token canvases:read/write). #32 remind.py·#31 주제 편집 포함
+SLACKBOT_SHA = "b790f82529726b5f139c3267e079af0c32be5dc3"  # hermes-slackbot#39: 생존 신호(heartbeat.py, #hermes-health). #38 Hermes 0.23 호환·#35 채널 캔버스·#32 remind.py 포함
 # ChatGPT 기기 코드 로그인은 계정 설정에서 켜야 한다(기본 꺼짐으로 보임 — 11/25 연구원 PC 에서 이 스위치에 막힘)
 DEVICE_CODE_SETTING = ("코드 입력이 막히면: chatgpt.com → 설정 → 보안 → "
                        "'Codex, Excel, PowerPoint 및 Word의 기기 코드 로그인 활성화'를 켜고 다시 하세요.")
@@ -1131,6 +1131,8 @@ def refresh_kit(hermes, ident, log):
             # (설정·토큰은 그대로, 플러그인 파일만 교체 — hermes-slackbot#31 채널 설명·주제 도구)
             if ok and env_value("SLACK_USER_TOKEN"):
                 ok, _ = _run([python, str(kit / "scripts" / "install.py"), "--tools-only"], log, timeout=600)
+            if ok:
+                _heartbeat(python, kit, log)
     except (OSError, ValueError, tarfile.TarError, StopIteration) as e:
         log(f"    슬랙 플러그인 갱신: 받지 못해 건너뜀({type(e).__name__}) — 다음 jaix update 때 다시")
         return False
@@ -1476,10 +1478,24 @@ def _setup_pc(python, ident, user, payload, extra, log):
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f)
         try:
-            return _run_stream([python, str(kit / "scripts" / "setup_pc.py"), ident, "--user", user,
-                                "--secrets-file", secret, *extra], log, timeout=900)
+            ok, out = _run_stream([python, str(kit / "scripts" / "setup_pc.py"), ident, "--user", user,
+                                   "--secrets-file", secret, *extra], log, timeout=900)
         finally:
             Path(secret).unlink(missing_ok=True)
+        if ok:
+            _heartbeat(python, kit, log)
+        return ok, out
+
+
+def _heartbeat(python, kit, log):
+    """생존 신호(hermes-slackbot#39): Hermes cron 이 30분마다 관리자 채널 #hermes-health 의 이 봇 줄을 고친다.
+    LLM·토큰 전달 없음, 다시 돌려도 같은 작업 하나. 봇이 채널에 초대되기 전엔 아무것도 안 올린다.
+    실패해도 연결·갱신은 그대로 둔다 — 봇 사용과 무관한 관리자용 표시라서."""
+    script = kit / "scripts" / "heartbeat.py"
+    if not script.exists():
+        return
+    if not _run([python, str(script), "install", "--kit", SLACKBOT_SHA], log, timeout=300)[0]:
+        log("    생존 신호 등록 실패(위 기록) — 봇 사용에는 지장 없음")
 
 
 def foreign_bot(rec):
