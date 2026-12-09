@@ -1583,8 +1583,9 @@ def setup(lock, log, code_file=None, model="chatgpt", dry_run=False):
         # 연결 코드는 한 번만 쓸 수 있다 — 받은 뒤 setup_pc 가 기존 토큰 때문에 멈추면 코드만 헛되이 쓰인다(11/26 이중화)
         log(f"    이 PC 의 Hermes 에 이미 다른 슬랙 봇({other})이 연결돼 있어 연결 코드를 쓰지 않았습니다(코드는 그대로 유효).")
         log("    그 봇을 버리고 새 봇으로 바꾸려면 `jaix hermes remove` 를 실행한 뒤 `jaix connect slack` 에 같은 코드를 넣으세요.")
-        log("    그 봇을 계속 쓰려면 AI센터에 알려 주세요.")
-        return _done({"status": "failed", "error": f"다른 슬랙 봇이 이미 연결됨({other}) — 코드는 쓰지 않음"}, dry_run, linked, log)
+        log("    그 봇을 계속 쓰려면 그대로 두면 됩니다(JAIX 의 다른 기능에는 지장 없음).")
+        # 사용자가 직접 만든 봇을 지킨 것이지 설치 실패가 아니다 — [주의]로 남긴다(#211)
+        return _done({"status": "foreign", "bot": other, "login": PROVIDERS[model]["login"]}, dry_run)
     if dry_run:
         return {"status": "dry-run"}
     try:
@@ -1671,6 +1672,10 @@ def _done(result, dry_run, linked=None, log=None):
         else:
             rec["status"], rec["error"] = result["status"], result.get("error")
             rec.pop("last_error", None)
+        if result["status"] == "foreign":
+            rec["foreign_bot"] = result.get("bot")
+        else:
+            rec.pop("foreign_bot", None)
             if detail:
                 rec["error_detail"] = detail
         _save_record(rec)
@@ -1936,10 +1941,13 @@ def cmd_remove(args, log, ask=None):
         log("이 PC 에는 jaix 가 연결한 Hermes 슬랙 봇이 없습니다. 바꿀 것이 없습니다.")
         return 0
     name = f"Hermes-{ident}" if ident else "Hermes 슬랙 봇"
+    # jaix 가 넣지 않은 토큰(사용자가 직접 만든 봇)은 지우기 전에 따로 보관한다 — 되돌릴 길이 있게(#211)
+    keep = None if ident or not _has_token_lines(home / ".env") else home / f".env.mybot-{datetime.datetime.now():%Y%m%d-%H%M%S}"
     plan = [f"이 PC 에서 {name} 를 뺍니다:",
             "  - 봇(gateway)을 멈추고 로그온 때 저절로 켜지지 않게 합니다",
             f"  - {home / '.env'} 와 그 백업에서 슬랙 토큰 줄을 지웁니다",
             "  - jaix 연결 기록을 정리합니다(JAIX 업데이트·재설치가 봇을 다시 켜지 않게)",
+            *([f"  - 직접 만든 봇의 .env 는 지우기 전에 {keep.name} 로 따로 보관합니다(되돌릴 때 씀)"] if keep else []),
             "  Slack 앱과 다른 PC 의 봇, Hermes 프로그램·대화 기록·AI 구독 로그인은 그대로 둡니다."]
     for line in plan:
         log(line)
@@ -1962,6 +1970,14 @@ def cmd_remove(args, log, ask=None):
         except OSError as e:
             log(f"    시작프로그램 항목을 지우지 못함: {Path(entry).name} ({type(e).__name__})")
             ok = False
+    if keep:
+        try:
+            shutil.copy2(home / ".env", keep)
+            os.chmod(keep, 0o600)
+            log(f"    직접 만든 봇의 .env 를 보관함: {keep} (되돌리려면 이 파일을 .env 로 복사한 뒤 hermes gateway install)")
+        except OSError as e:
+            log(f"    .env 를 보관하지 못해 토큰을 지우지 않고 멈춥니다({type(e).__name__})")
+            return 1
     scrubbed = 0
     for f in _token_files(home):  # setup_pc 백업에도 토큰이 들어 있다
         try:

@@ -1482,8 +1482,11 @@ def test_hermes_setup_foreign_bot_stops_before_claim(isolated, monkeypatch, the_
     code_file.write_text("JX-" + "A" * 26, encoding="utf-8")
     res = REAL_HERMES_SETUP(the_lock, lines.append, code_file=str(code_file))
     text = "\n".join(lines)
-    assert res["status"] == "failed" and "hermeszh" in res["error"]
+    assert res["status"] == "foreign" and res["bot"] == "hermeszh"  # 실패가 아님 — 설치기가 종료 코드 10을 내지 않음(#211)
     assert "jaix hermes remove" in text and "코드는 그대로 유효" in text and "xoxb-OLD" not in text
+    assert hermesbot.recorded()["status"] == "foreign" and hermesbot.recorded()["foreign_bot"] == "hermeszh"
+    [check] = doctor.check_hermes_bot()
+    assert check.status == "warn" and "hermeszh" in check.message and "jaix hermes remove" in check.fix
 
 
 def test_hermes_setup_own_bot_still_claims(isolated, monkeypatch, the_lock):
@@ -4159,6 +4162,27 @@ def test_hermes_remove_stops_bot_scrubs_tokens_and_forgets_link(isolated, monkey
     assert selfupdate.setup_choice()[0] == ["claude"]           # JAIX 업데이트 설치기가 Hermes 를 다시 고르지 않음
     assert doctor.check_hermes_bot() == []
     assert not any("TOKEN=" in m for m in seen)  # 토큰 줄·값은 찍지 않음
+
+
+def test_hermes_remove_keeps_copy_of_self_made_bot(isolated, monkeypatch):
+    """jaix 가 넣지 않은 봇(연결 기록에 아이디 없음)의 토큰은 지우기 전에 .env.mybot-* 로 보관한다(#211)."""
+    calls = []
+    home, _ = _remove_ready(isolated, monkeypatch, calls)
+    hermesbot._save_record({"status": "foreign", "foreign_bot": "mybot"})
+    seen = []
+    assert hermesbot.cmd_remove(argparse.Namespace(yes=True, dry_run=False), seen.append) == 0
+    [kept] = list(home.glob(".env.mybot-*"))
+    assert "SLACK_BOT_TOKEN=x" in kept.read_text(encoding="utf-8")   # 되돌릴 수 있게 원본 그대로
+    assert "SLACK_BOT_TOKEN" not in (home / ".env").read_text(encoding="utf-8")
+    assert kept not in hermesbot._token_files(home)                   # 다음 remove 가 보관본을 지우지 않음
+    assert any(kept.name in m for m in seen) and not any("TOKEN=" in m for m in seen)
+
+
+def test_hermes_remove_jaix_bot_keeps_no_copy(isolated, monkeypatch):
+    calls = []
+    home, _ = _remove_ready(isolated, monkeypatch, calls)  # 연결 기록에 jaix 아이디가 있음
+    assert hermesbot.cmd_remove(argparse.Namespace(yes=True, dry_run=False), print) == 0
+    assert not list(home.glob(".env.mybot-*"))
 
 
 def test_hermes_remove_declined_changes_nothing(isolated, monkeypatch):

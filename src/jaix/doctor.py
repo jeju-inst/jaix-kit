@@ -562,6 +562,11 @@ def check_hermes_bot():
     if rec["status"] == "failed":
         return [Check("fail", area, rec.get("error") or "설치 실패", "jaix setup --channels hermes (AI센터 연결 코드 필요)",
                       hermesbot.detail_lines(rec.get("error_detail"), tail=DETAIL_TAIL))]
+    if rec["status"] == "foreign":  # 직접 만든 봇을 지키느라 연결 코드를 안 쓴 것 — 실패가 아니다(#211)
+        return [Check("warn", area, f"이 PC 의 Hermes 는 직접 연결한 슬랙 봇({rec.get('foreign_bot') or '이름 확인 못 함'})으로 "
+                                    "돌고 있어 JAIX 봇은 연결하지 않음(연결 코드는 그대로 유효)",
+                      "지금 봇을 계속 쓰면 그대로 두세요 · JAIX 봇으로 바꾸려면 jaix hermes remove → jaix connect slack "
+                      "(직접 만든 봇의 설정은 따로 보관됨)")]
     if not hermesbot.find_hermes():
         return [Check("fail", area, "hermes 실행 파일이 없음", "jaix setup --channels hermes")]
     if rec["status"] == "no-code" and not hermesbot.linked_id(rec):  # 연결 기록·토큰이 있으면 연결된 것(아래 점검)
