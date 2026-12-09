@@ -83,7 +83,7 @@
 | 단계 | 내용 |
 |---|---|
 | `jaix setup` | Node.js LTS가 없으면 winget(`OpenJS.NodeJS.LTS`)으로 설치. `<데이터 폴더>\works`에 `runtime.json`의 nworks 버전을 깔고 **npm 무결성 해시를 대조**한다(다르면 설치 중단). `nworks` 실행 파일을 사용자 PATH에 올린다 |
-| 기관 앱 정보 | `client_source`(IP 게이트)에서 Client ID/Secret을 받아 사용자 데이터 폴더에 둔다. 원외 망이면 건너뛰고 doctor가 "원내망에서 jaix setup 다시 실행"을 안내한다 |
+| 기관 앱 정보 | `client_source`(IP 게이트)에서 Client ID/Secret을 받아 사용자 데이터 폴더에 둔다. 원외 망이면 건너뛰고 doctor가 "처음 한 번은 원내망에서 jaix setup"을 안내한다. 한 번 받으면 저장돼 그 뒤로는 원외에서도 된다. 웍스 로그인·API 자체는 원내외를 가리지 않는다(2026-12-02 원외 실측, #219) |
 | `jaix works login` | 받아 둔 값을 **환경변수**(`NWORKS_CLIENT_ID`·`NWORKS_CLIENT_SECRET`)로 넘겨 `nworks login --user --scope "<runtime.json scope>"`을 실행한다. 명령줄 인자로 넘기지 않는다(프로세스 목록에 남음). **스코프를 반드시 명시한다** — nworks 기본값은 전체 스코프이고, 앱에 없는 스코프를 하나라도 요청하면 웍스가 `invalid_scope`로 로그인 전체를 거절한다 |
 | `jaix doctor` | `nworks --version`이 `runtime.json`과 같은지(또는 받아들인 기존 nworks인지), 사용자 토큰 파일이 있는지 보고 고치는 방법 한 줄을 낸다. `nworks whoami`의 `tokenValid`는 접근 토큰 만료만 뜻해 로그인 판단에 쓰지 않는다(스킬도 실제 명령이 인증 오류일 때만 `jaix works login`, jaix-works#2) |
 | `jaix update` | 잠금이 새 `runtime.json`을 가리키면 nworks를 그 버전으로 다시 깐다 |
