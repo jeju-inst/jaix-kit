@@ -35,8 +35,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/z0nam/hwp-agent.git",
-        "ref": "v2026.12.10.4",
-        "sha": "b06ce3d0cc81cbee3f352cddfe30bebd03e05c8e"
+        "ref": "v2026.12.11.1",
+        "sha": "2d13963c513dad5f16c81eba983eb68ecd10d079"
       },
       "homepage": "https://github.com/z0nam/hwp-agent",
       "metadata": {
@@ -44,7 +44,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.12.10.4"
+      "version": "2026.12.11.1"
     },
     {
       "name": "ji-report-writing",
