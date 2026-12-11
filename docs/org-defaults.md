@@ -44,7 +44,7 @@
 | Gmail | ○ | **`jri.re.kr`(옛 도메인) 계정**으로 연결 — `ji.re.kr` 메일이 포워딩되고 과거 메일이 있음. `ji.re.kr` 메일 본체는 웍스라 그 Google 계정의 Gmail은 비어 있음. 발신·답장은 jaix `mail`(웍스) |
 | Google Docs · Sheets · Slides | ✕ (권장) | Drive로 충분, 도구 수만 늘어남. 연결한 사람에게만 도구가 붙음 |
 | monday | ○ | 디렉터리의 monday **Plugin**(Cowork 플러그인·CRM)은 쓰지 않음 — 커넥터만 |
-| 규정 Q&A (커스텀) | ○ (OAuth 준비 뒤) | URL·인증은 `docs/regs-mcp.md`. OAuth 전에는 등록 값만 확인(같은 문서 Q3) |
+| 규정 Q&A (커스텀) | ○ (OAuth 준비 뒤) | URL·인증 설계는 기관 내부 저장소. OAuth 전에는 등록 값만 확인 |
 
 - 켜 두어도 연구원은 각자 처음 쓸 때 자기 계정으로 OAuth를 한 번 한다.
 - 출처: https://claude.com/docs/plugins/admin, https://code.claude.com/docs/en/mcp.md ("Use MCP servers from claude.ai")
