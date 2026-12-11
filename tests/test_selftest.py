@@ -122,7 +122,7 @@ def test_check_hwp_converts_in_korean_space_path(tmp_path, the_lock, monkeypatch
         if cmd[-3] == "convert":
             _fake_hwpx(cmd[-1])
         else:
-            Path(cmd[-1]).write_text("동북아시아 공동 평화와 번영", encoding="utf-8")
+            Path(cmd[-1]).write_text("가상 도시 교통 연구 (합성 시료)", encoding="utf-8")
         return 0, ""
     base, work = selftest.make_workdir()
     try:
