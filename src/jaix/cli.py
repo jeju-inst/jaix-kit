@@ -158,6 +158,9 @@ def _hermes_guide(res):
     lines = []
     if status == "connected":
         lines.append(f"  슬랙 봇 Hermes-{res.get('id')} 가 연결됐습니다. 이 PC가 켜져 있어야 봇이 답합니다.")
+    elif status == "foreign":
+        lines.append(f"  이 PC 의 Hermes 에 직접 연결한 슬랙 봇({res.get('bot')})이 있어 JAIX 봇은 연결하지 않았습니다(연결 코드는 그대로 유효).")
+        lines.append("  지금 봇을 계속 쓰면 그대로 두세요. JAIX 봇으로 바꾸려면 새 명령창에서 `jaix hermes remove` → `jaix connect slack`.")
     elif status == "no-code":
         lines.append("  Hermes는 깔았지만 슬랙 연결 코드가 없어 연결하지 않았습니다. AI센터에서 코드를 받아 다시 설치하세요.")
     lines += ["  처음 한 번 AI 구독에 로그인하세요: 설치기 다음 화면 'AI 구독 로그인'의 [로그인 창 열기],",

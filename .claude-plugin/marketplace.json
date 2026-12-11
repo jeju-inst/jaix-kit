@@ -16,8 +16,8 @@
         "source": "git-subdir",
         "url": "https://github.com/jeju-inst/calendar-worklog.git",
         "path": "plugin",
-        "ref": "v2026.11.21.1",
-        "sha": "a6d5d12e87c37d0022b29820ee19f6fd5a093ee6"
+        "ref": "v2026.12.11.2",
+        "sha": "0acf875248650e744e7dbcdcab48f426592f5ebf"
       },
       "homepage": "https://github.com/jeju-inst/calendar-worklog",
       "metadata": {
@@ -25,7 +25,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.21.1"
+      "version": "2026.12.11.2"
     },
     {
       "name": "hwp-agent",
@@ -35,8 +35,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/z0nam/hwp-agent.git",
-        "ref": "v2026.11.27.1",
-        "sha": "5669074dfc08c2a4ccf8a52fc50d6238c4b52c93"
+        "ref": "v2026.12.10.4",
+        "sha": "b06ce3d0cc81cbee3f352cddfe30bebd03e05c8e"
       },
       "homepage": "https://github.com/z0nam/hwp-agent",
       "metadata": {
@@ -44,7 +44,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.27.1"
+      "version": "2026.12.10.4"
     },
     {
       "name": "ji-report-writing",
@@ -54,8 +54,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/jeju-inst/ji-writing-standards.git",
-        "ref": "v2026.11.13.1",
-        "sha": "46ffe073b1e04b5f0a4f373368610d697c4dab93"
+        "ref": "v2026.12.11.1",
+        "sha": "448499bdfeba283bd9187dda6a3a9ecff75962f6"
       },
       "homepage": "https://github.com/jeju-inst/ji-writing-standards",
       "metadata": {
@@ -63,7 +63,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.13.1"
+      "version": "2026.12.11.1"
     },
     {
       "name": "ji-project-template",
@@ -73,8 +73,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/jeju-inst/ji-project-template.git",
-        "ref": "v2026.11.18.1",
-        "sha": "e768f3403df02bf0260a14aa884558081c9a5596"
+        "ref": "v2026.12.11.2",
+        "sha": "9d79bff19d2786408e62fc9d214cad0ac83c56bb"
       },
       "homepage": "https://github.com/jeju-inst/ji-project-template",
       "metadata": {
@@ -82,7 +82,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.18.1"
+      "version": "2026.12.11.2"
     },
     {
       "name": "korea-rio-mcp",
@@ -92,8 +92,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/z0nam/korea-rio-mcp.git",
-        "ref": "v2026.11.21.1",
-        "sha": "2200510946851abaa0db37a313c26204fbf118c2"
+        "ref": "v2026.12.10.1",
+        "sha": "6c34019f8efcc321fd0966613e6fb7ea7542516e"
       },
       "homepage": "https://github.com/z0nam/korea-rio-mcp",
       "metadata": {
@@ -101,7 +101,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.21.1"
+      "version": "2026.12.10.1"
     },
     {
       "name": "gw",
@@ -150,8 +150,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/z0nam/hwp2pdf.git",
-        "ref": "v2026.11.24.1",
-        "sha": "fdb5fcc4f9fa7f7e3f098c621af0dfa918b6d9f5"
+        "ref": "v2026.12.11.2",
+        "sha": "8d01fae486660a35647e54a75eb243a6253515e5"
       },
       "homepage": "https://github.com/z0nam/hwp2pdf",
       "metadata": {
@@ -159,7 +159,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.24.1"
+      "version": "2026.12.11.2"
     },
     {
       "name": "jaix-help",
