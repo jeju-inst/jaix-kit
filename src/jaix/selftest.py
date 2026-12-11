@@ -613,6 +613,8 @@ def check_hermes(credentials=None):
     area = "Hermes 슬랙"
     if rec["status"] == "failed":
         return [_fail(area, "설치가 실패한 채로 남아 있음", "jaix doctor 결과를 소모임 채널에")]
+    if rec["status"] == "foreign":
+        return [_skip(area, "직접 연결한 다른 슬랙 봇을 쓰는 중(JAIX 봇 연결 안 함)")]
     hermes = hermesbot.find_hermes()
     if not hermes:
         return [_fail(area, "hermes 실행 파일이 없음", "jaix setup --channels hermes")]
