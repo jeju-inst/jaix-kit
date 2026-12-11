@@ -1,4 +1,4 @@
-"""Hermes(슬랙으로도 쓰기) 무인 설치와 슬랙 토큰 1회 전달 — 설계 docs/design-hermes-unattended.md (사용자 승인 2026-10-30).
+"""Hermes(슬랙으로도 쓰기) 무인 설치와 슬랙 토큰 1회 전달 — 설계는 기관 내부 저장소 (사용자 승인 2026-10-30).
 
 연구원 PC(Windows):
   1. Hermes가 없으면 공식 install.ps1 을 비대화형으로 돌린다(-NonInteractive -SkipBrowser -SkipComputerUse).
