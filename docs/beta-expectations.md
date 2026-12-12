@@ -124,4 +124,4 @@ D4 ✅  D9 ❌ 파일을 못 읽음(사진)  D11 ✅  D13 ⚠️ 잠그면 답 �
 - DK `/hwp` 노출·doctor 정상: `jaix-fresh` 깨끗한 계정, v2026.11.05.16·.18 (2026-11-05)
 - DK HWP 변환(한글·공백 경로): namun-ji `jaix-test`, v2026.10.30.x ([field-test-namun-ji.md](field-test-namun-ji.md))
 - DC jaix 스킬 노출(`/h`), hwp-agent 질의 때 플러그인 파일만 읽음, mail "1 skipped": `jaix-fresh` 개인 계정 (2026-11-05)
-- HS 봇 응답: `Hermes-jitest`, v2026.10.30.8 · 회사 Team OAuth 로 Hermes 동작: studio (2026-11-05)
+- HS 봇 응답: `Hermes-jitest`, v2026.10.30.8 · 회사 Team OAuth 로 Hermes 동작: 관리자 맥 (2026-11-05)

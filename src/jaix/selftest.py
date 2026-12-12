@@ -34,13 +34,13 @@ from jaix.paths import IS_MAC, IS_WIN
 MARK = {"ok": "[통과]", "setup": "[설정 필요]", "skip": "[건너뜀]", "fail": "[실패]", "info": "[안내]"}
 WORD = {"ok": "통과", "setup": "설정 필요", "skip": "건너뜀", "fail": "실패"}
 
-# 시험용 HWP: hwp2pdf 저장소에 올라 있는 공개 간행물(제주발전연구원 『동북아시아 공동 평화와 번영』, 2002) 한 벌.
-# hwp-agent 의 tests/fixtures/sample_hwp.hwp 는 저장소에 올라 있지 않다(.gitignore). 900KB 라 jaix 에 묶지 않고,
-# 커밋을 고정해 받은 뒤 sha256 을 맞춰 보고 데이터 폴더에 둔다(두 번째부터는 받지 않음)
-SAMPLE_URL = ("https://raw.githubusercontent.com/z0nam/hwp2pdf/00a59212f9c237ef743625736ffe5150179f7594/"
-              "docs/fixtures/docx-failure-repro.hwp")
-SAMPLE_SHA256 = "d32342ab74762448e52864843a857982c4182d91b9275c9673204ba74fc5c459"
-SAMPLE_WORD = "평화"  # 추출한 본문에 있어야 할 낱말
+# 시험용 HWP: hwp2pdf 저장소의 합성 시료(실제 기관·인물·자료와 무관한 8KB 문서). 예전 시료(실제 간행물 원문)는
+# 공개 저장소 정리 때 뺐으니 다시 쓰지 않는다(2026-12-11). 커밋을 고정해 받은 뒤 sha256 을 맞춰 보고 데이터 폴더에
+# 둔다(두 번째부터는 받지 않음)
+SAMPLE_URL = ("https://raw.githubusercontent.com/z0nam/hwp2pdf/8d01fae486660a35647e54a75eb243a6253515e5/"
+              "docs/fixtures/synthetic-sample.hwp")
+SAMPLE_SHA256 = "be17a46396f7eb4679bde7fb67fc38760bc85e8e5323bf8df673e5c5a90ef18b"
+SAMPLE_WORD = "합성"  # 추출한 본문에 있어야 할 낱말
 
 HWP_PLUGIN = "hwp-agent"
 MAIL_PLUGIN = "mail-skill"

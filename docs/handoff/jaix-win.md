@@ -7,7 +7,7 @@
 
 ## 알려진 사실 (2026-10-27)
 - namun-ji: **Windows 11 Home**. Windows Sandbox 불가(Pro 이상 기능). `Win32_Processor.VirtualizationFirmwareEnabled`가 False로 나옴(하이퍼바이저가 이미 떠 있어도 False로 나올 수 있으니 확인 필요).
-- 접속: 맥에서 `ssh namun-ji`(Tailscale). 로그인 계정은 **`user` — 업무용이라 Claude/Codex 설정·로그인을 건드리지 않는다.**
+- 접속: 맥에서 원격 셸로. 로그인 계정은 **`user` — 업무용이라 Claude/Codex 설정·로그인을 건드리지 않는다.**
 - 시험 계정: **`jaix-test`**(표준 사용자, 이미 있음). 깨끗한 설치 시험은 여기서 한다. GUI 조작은 사용자가 화면에서 직접 해야 하므로, 사용자가 따라 할 **단계별 체크리스트**를 주고 스크린샷·로그를 받아 판정한다. 비밀번호는 사용자에게 묻는다.
 - PowerShell 5.1, 콘솔 코드페이지가 CP949라 ssh로 받은 한글 출력이 깨진다. `[Console]::OutputEncoding=[Text.Encoding]::UTF8` 을 먼저 실행하거나 결과를 UTF-8 파일로 써서 `scp`로 받는다.
 - 마켓플레이스 등록(관리자 콘솔 없이 흉내): `/plugin marketplace add jeju-inst/jaix-kit` 또는 `~/.claude/settings.json`의 `extraKnownMarketplaces`(+ `autoUpdate: true`)와 `enabledPlugins`. 관리자 콘솔은 11/1부터라 지금은 이 경로로 시험한다.
