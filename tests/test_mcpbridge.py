@@ -48,6 +48,19 @@ def _server(mode):
                 result = {"tools": TOOLS}
             elif method == "tools/call":
                 result = {"content": [{"type": "text", "text": f"안녕 {body['params']['arguments']['q']}"}]}
+            elif method == "half":  # SSE 로 진행 알림만 보내고 답 없이 닫음
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                note = {"jsonrpc": "2.0", "method": "notifications/progress", "params": {"progress": 1}}
+                self.wfile.write(f"data: {json.dumps(note)}\n\n".encode())
+                return
+            elif method == "proxy503":  # 프록시가 JSON-RPC 아닌 JSON 본문으로 막음
+                self.send_response(503)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"detail": "Service unavailable"}')
+                return
             elif method == "boom":
                 self.send_response(500)
                 self.end_headers()
@@ -119,14 +132,18 @@ def test_bridge_errors_become_jsonrpc_errors():
     try:
         url = f"http://127.0.0.1:{srv.server_address[1]}/mcp"
         b = mcpbridge.Bridge(url, out=out, err=err)
-        b.run(_lines(INIT, {"jsonrpc": "2.0", "id": 9, "method": "boom"}))
+        b.run(_lines(INIT, {"jsonrpc": "2.0", "id": 9, "method": "boom"}, {"jsonrpc": "2.0", "id": 10, "method": "half"},
+                     {"jsonrpc": "2.0", "id": 11, "method": "proxy503"}))
         b2 = mcpbridge.Bridge(url, out=out, err=err)
         b2.run(io.BytesIO(b"not json\n" + json.dumps(LIST).encode() + b"\n"))  # 세션 없이: 서버의 JSON-RPC 오류를 넘김
     finally:
         srv.shutdown()
     got = [json.loads(ln) for ln in out.getvalue().decode().splitlines()]
-    by_id = {m.get("id"): m for m in got}
+    by_id = {m.get("id"): m for m in got if "method" not in m}
     assert by_id[9]["error"]["code"] == mcpbridge.SERVER_ERROR and "HTTP 500" in by_id[9]["error"]["message"]
+    assert "답 없이" in by_id[10]["error"]["message"]                     # 진행 알림만 오고 끝나도 답한다
+    assert "HTTP 503" in by_id[11]["error"]["message"]                   # JSON-RPC 아닌 오류 본문은 넘기지 않음
+    assert not any("detail" in m for m in got)
     assert by_id[None]["error"]["code"] == mcpbridge.PARSE_ERROR
     assert by_id[2]["error"]["message"] == "no session"
     assert "HTTP 500" in err.getvalue()

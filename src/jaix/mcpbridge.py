@@ -91,24 +91,50 @@ class Bridge:
                 if isinstance(ver, str) and "serverInfo" in m["result"]:
                     self.protocol = ver
 
+    @staticmethod
+    def _answers(msg):
+        """JSON-RPC 답(result·error 가 있는 것)의 id 들."""
+        items = msg if isinstance(msg, list) else [msg]
+        return {m.get("id") for m in items if isinstance(m, dict) and m.get("id") is not None
+                and ("result" in m or "error" in m)}
+
     def _relay(self, text):
-        """서버 본문의 JSON 한 덩이를 표준 출력으로. 깨진 것은 버리고 진단만."""
+        """서버 본문의 JSON 한 덩이를 표준 출력으로. 답한 요청 id 들을 돌려준다. 깨진 것은 버리고 진단만."""
         if not text.strip():
-            return False
+            return set()
         try:
             msg = json.loads(text)
         except ValueError:
             self.diag(f"서버 답을 JSON 으로 읽지 못함: {text[:120]!r}")
-            return False
+            return set()
+        if not isinstance(msg, (dict, list)):
+            self.diag(f"서버 답이 JSON-RPC 가 아님: {text[:120]!r}")
+            return set()
         self._note(msg)
         self.emit(msg)
-        return True
+        return self._answers(msg)
+
+    def _relay_error_body(self, text, ids):
+        """HTTP 오류 본문 중 기다리는 요청에 대한 JSON-RPC 답만 넘긴다(프록시의 {"detail": …} 같은 것은 버림)."""
+        try:
+            parsed = json.loads(text)
+        except ValueError:
+            return set()
+        items = parsed if isinstance(parsed, list) else [parsed]
+        mine = [m for m in items if isinstance(m, dict) and m.get("jsonrpc") == "2.0"
+                and m.get("id") in ids and ("result" in m or "error" in m)]
+        for m in mine:
+            self.emit(m)
+        return self._answers(mine)
 
     def send(self, msg):
         ids = self._ids(msg)
         body = json.dumps(msg, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(self.url, data=body, headers=self._headers(), method="POST")
-        got = False
+        answered = set()
+
+        def rest():
+            return [i for i in ids if i not in answered]
         try:
             with self.open(req, timeout=self.timeout) as r:
                 sid = r.headers.get("Mcp-Session-Id")
@@ -116,10 +142,10 @@ class Bridge:
                     self.session = sid
                 ctype = (r.headers.get("Content-Type") or "").lower()
                 if "text/event-stream" in ctype:
-                    for data in sse_events(r):
-                        got = self._relay(data) or got
+                    for data in sse_events(r):  # 진행 알림 등은 넘기되, 답이 왔는지는 id 로 센다
+                        answered |= self._relay(data)
                 else:
-                    got = self._relay(r.read().decode("utf-8", errors="replace"))
+                    answered |= self._relay(r.read().decode("utf-8", errors="replace"))
         except urllib.error.HTTPError as e:
             text = ""
             try:
@@ -129,24 +155,17 @@ class Bridge:
             if e.code == 404 and self.session:
                 self.diag("서버가 세션을 잊음(HTTP 404) — 클라이언트가 다시 initialize 해야 함")
                 self.session = None
-            try:  # JSON-RPC 오류 본문을 실어 보낸 서버면 그대로 넘긴다
-                parsed = json.loads(text)
-                if isinstance(parsed, (dict, list)) and ids:
-                    self._note(parsed)
-                    self.emit(parsed)
-                    return
-            except ValueError:
-                pass
-            self._fail(ids, f"원격 MCP HTTP {e.code}")
+            answered |= self._relay_error_body(text, ids)
+            self._fail(rest(), f"원격 MCP HTTP {e.code}")
             return
         except urllib.error.URLError as e:
-            self._fail(ids, f"원격 MCP 접속 못 함({getattr(e, 'reason', e)})")
+            self._fail(rest(), f"원격 MCP 접속 못 함({getattr(e, 'reason', e)})")
             return
         except (OSError, ValueError) as e:
-            self._fail(ids, f"원격 MCP 통신 오류({type(e).__name__}: {e})")
+            self._fail(rest(), f"원격 MCP 통신 오류({type(e).__name__}: {e})")
             return
-        if ids and not got:
-            self._fail(ids, "원격 MCP 가 빈 답을 보냄")
+        if rest():
+            self._fail(rest(), "원격 MCP 가 답 없이 끝남")
 
     def _fail(self, ids, message):
         self.diag(message)
