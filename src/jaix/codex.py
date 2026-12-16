@@ -167,6 +167,8 @@ def mcp_servers(lock):
             continue
         servers = pluginmcp.local(root)["mcpServers"]
         for name, spec in servers.items():
+            if remotemcp.bridge_url(spec):  # jaix mcp-bridge 는 데스크톱용 중계 — Codex 에는 아래에서 주소로 적는다
+                continue
             if "command" in spec and "cwd" not in spec:  # codex mcp add 가 cwd를 받지 않는다
                 out[name] = _subst({"command": spec["command"], "args": _pin_python(spec),
                                     "env": dict(spec.get("env") or {})}, root)

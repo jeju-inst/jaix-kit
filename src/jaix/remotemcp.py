@@ -1,6 +1,7 @@
 """잠금 플러그인의 원격(streamable-HTTP) MCP 서버 (jaix-kit#170).
 
-플러그인 .mcp.json 의 `{"type": "http", "url": …}` 항목. Claude Code 는 플러그인에서 바로 띄우지만 Codex·Hermes 는
+플러그인 .mcp.json 의 `{"type": "http", "url": …}` 항목, 또는 `{"command": "jaix", "args": ["mcp-bridge", url]}`
+항목(데스크톱 채팅·Cowork 는 stdio 만 띄워서 jaix 가 중계한다 — mcpbridge.py). 어느 쪽이든 원격 주소는 url 이다. Claude Code 는 플러그인에서 바로 띄우지만 Codex·Hermes 는
 jaix 가 각자의 설정에 url 항목으로 적어 준다(codex.write_mcp · hermesbot.write_mcp).
 - Hermes 는 Codex 를 고르지 않은 PC 에도 있으므로 Codex 설치본이 아니라 잠금 커밋의 .mcp.json 을 직접 읽는다.
 - 읽은 목록은 데이터 폴더에 적어 둔다 — doctor 는 잠금 사본을 받지 않고(오프라인이어도) 이 기록으로 점검한다.
@@ -10,16 +11,34 @@ import json
 import urllib.error
 import urllib.request
 
+from pathlib import PureWindowsPath
+
 from jaix import __version__, net, paths, pluginmcp
 
 HTTP_TYPES = (None, "http", "streamable-http", "streamable_http")
 PROBE_TIMEOUT = 15
+BRIDGE = "mcp-bridge"
+
+
+def bridge_url(spec):
+    """`jaix mcp-bridge <https 주소>` stdio 항목이면 그 주소, 아니면 None. Codex·Hermes 에는 중계 없이 이 주소를 적는다."""
+    if not isinstance(spec, dict) or not isinstance(spec.get("command"), str):
+        return None
+    args = spec.get("args") or []
+    if PureWindowsPath(spec["command"]).stem.lower() != "jaix" or not isinstance(args, list) or len(args) != 2:
+        return None
+    url = args[1]
+    return url if args[0] == BRIDGE and isinstance(url, str) and url.startswith("https://") else None
 
 
 def servers_in(mcp_config):
-    """.mcp.json 의 원격 HTTP 서버 {이름: {"url": url}}. stdio·sse 는 뺀다."""
+    """.mcp.json 의 원격 HTTP 서버 {이름: {"url": url}}. `jaix mcp-bridge` 항목도 원격으로 센다. 그 밖의 stdio·sse 는 뺀다."""
     out = {}
     for name, spec in ((mcp_config or {}).get("mcpServers") or {}).items():
+        url = bridge_url(spec)
+        if url:
+            out[name] = {"url": url}
+            continue
         if not isinstance(spec, dict) or "command" in spec:
             continue
         url = spec.get("url")

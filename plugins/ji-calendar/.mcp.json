@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "ji-calendar": {
-      "type": "http",
-      "url": "https://calendar.namun.net/mcp"
+      "command": "jaix",
+      "args": ["mcp-bridge", "https://calendar.namun.net/mcp"]
     }
   }
 }

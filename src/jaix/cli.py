@@ -12,7 +12,7 @@ import traceback
 from pathlib import Path
 from datetime import datetime
 
-from jaix import __version__, claude, clis, codex, connect, doctor, gw, hancom, helper, hermes, hermesbot, hermesnotice, hwpjar, hwprhwp, lock as lockmod, net, paths, plugbin, report, runtimes, schedule, selftest, selfupdate, uvpython, winenv, works
+from jaix import __version__, claude, clis, codex, connect, doctor, gw, hancom, helper, hermes, hermesbot, hermesnotice, hwpjar, hwprhwp, lock as lockmod, mcpbridge, net, paths, plugbin, report, runtimes, schedule, selftest, selfupdate, uvpython, winenv, works
 
 CHANNELS = ("claude", "codex", "hermes")
 
@@ -705,6 +705,11 @@ def build_parser():
     cn.add_argument("--result-file", help=argparse.SUPPRESS)  # 자식이 종료 코드를 남기는 파일(부모가 기다림)
     cn.set_defaults(func=cmd_connect)
 
+    mb = sub.add_parser("mcp-bridge",
+                        help="원격(HTTP) MCP 를 표준 입출력 MCP 로 중계(Claude 데스크톱·Cowork 용, 플러그인 .mcp.json 이 부름)")
+    mb.add_argument("url", help="원격 MCP 주소(https://…/mcp)")
+    mb.set_defaults(func=None)
+
     c = sub.add_parser("cleanup", parents=[common], help=argparse.SUPPRESS)
     c.set_defaults(func=cmd_cleanup)
     return ap
@@ -714,6 +719,9 @@ def main(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
     args = build_parser().parse_args(raw)
     args.raw_argv = raw[1:]  # 하위 명령 뒤의 인자(--via-task 가 그대로 다시 넘김)
+    if args.cmd == "mcp-bridge":
+        # 표준 출력은 MCP 프로토콜 전용 — 진행 기록(Log)·데이터 폴더 옮기기 등 다른 일은 하지 않는다
+        return mcpbridge.main(args.url)
     if paths.IS_WIN:
         winenv.clean_psmodulepath()  # PS7 창에서 불러도 자식 PowerShell 5.1 이 깨지지 않게(#205)
     paths.migrate_data()  # 예전 설치본이 프로그램 폴더에 둔 기록·상태를 데이터 폴더로

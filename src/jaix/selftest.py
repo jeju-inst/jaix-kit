@@ -198,7 +198,7 @@ def mcp_specs(lock):
             continue
         servers = pluginmcp.local(root)["mcpServers"]
         for name, spec in servers.items():
-            if "command" not in spec:  # http 서버 등
+            if "command" not in spec or remotemcp.bridge_url(spec):  # http 서버·jaix mcp-bridge(원격 MCP 점검이 봄)
                 continue
             env = {k: str(v) for k, v in _subst(dict(spec.get("env") or {}), root).items()}
             out[name] = (p.name, spec["command"], [str(a) for a in _subst(list(spec.get("args") or []), root)], env, root)

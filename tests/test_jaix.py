@@ -4440,6 +4440,19 @@ def test_remote_mcp_state_reads_installed_plugin_and_channels(isolated, monkeypa
     assert doctor.remote_mcp_state(the_lock)["cal"]["registered"] == ["Claude", "Codex"]
 
 
+def test_codex_and_selftest_treat_bridge_as_remote(isolated, monkeypatch, the_lock):
+    home = isolated / "codex_home"
+    root = home / "plugins" / "cache" / "jaix" / "hwp-agent" / "local"
+    root.mkdir(parents=True)
+    url = "https://cal.example.org/mcp"
+    (root / ".mcp.json").write_text(json.dumps({"mcpServers": {
+        "cal": {"command": "jaix", "args": ["mcp-bridge", url]}}}), encoding="utf-8")
+    (home / "config.toml").write_text('[plugins."hwp-agent@jaix"]\nenabled = true\n', encoding="utf-8")
+    assert codex.mcp_servers(the_lock) == {"cal": {"url": url}}  # 중계 없이 주소로
+    monkeypatch.setattr(selftest, "plugin_root", lambda name: root)
+    assert "cal" not in selftest.mcp_specs(the_lock)              # stdio 시험에서 빼고 원격 MCP 점검이 본다
+
+
 def test_ji_calendar_plugin_files():
     root = Path(__file__).resolve().parents[1] / "plugins" / "ji-calendar"
     cfg = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))
