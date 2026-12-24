@@ -10,7 +10,7 @@
 | Q1 | 기관 OAuth 앱: 2026-08에 만든 공용 User OAuth 앱을 재사용할지, JAIX 전용 앱을 새로 만들지 | **기존 공용 앱 재사용 + Client Secret 재발급.** "사람마다 앱을 만들지 않는다"는 원칙대로 앱은 하나다. 지금 사용자는 1명이라 재로그인 1건이면 된다 |
 | Q2 | 1차 스코프 | **`calendar` `calendar.read` `file` `file.read` `mail.read`** (5개). 메일 쓰기(`mail`)는 넣지 않는다. 게시판·할 일·연락처는 요청이 생기면 넓힌다 |
 | Q3 | Client ID/Secret을 연구원 PC에 전달하는 경로 | **원내 배포처(기관 IP만)에서 받는다.** gw 배포와 같은 경로다. 공개 저장소·설치본에는 넣지 않는다 |
-| Q4 | MCP 서버로 붙일지, 스킬 + CLI로 붙일지 | **스킬 + CLI.** nworks MCP는 도구 36개라 상시 분량 예산(3k)을 혼자 넘는다(아래 3.1) |
+| Q4 | MCP 서버로 붙일지, 스킬 + CLI로 붙일지 | **스킬 + CLI.** nworks MCP는 도구 36개라 상시 분량 예산(3k)을 혼자 넘는다(아래 3.1). 2026-12-24 보완: 셸이 없는 Cowork용으로 읽기 전용 도구 6개짜리 얇은 MCP를 덧붙임(3.1.1) |
 | Q5 | 외부 개인 개발자의 npm 패키지를 쓰는 것 | **정확한 버전 + 무결성 해시로 고정**해서 쓴다. 버전 올리기는 PR로 한다(아래 3.4) |
 
 ## 1. 왜 nworks + 기관 User OAuth인가
@@ -42,7 +42,14 @@
 - nworks MCP 도구 36개의 설명과 입력 스키마는 소스 기준으로 약 1만 6천 자(한글 약 2,900자)다. 토큰으로 대략 6-8k로 추정한다. **정적 추정이고 실행해서 잰 값은 아니다.** 상시 분량 예산 3k(TS-TOKEN-1)를 혼자 넘는다.
 - 또 MCP로 붙이면 쓰지 않을 도구(봇 메시지·조직 구성원 조회 — 서비스 계정 전용, 메일 발송, 연락처 삭제 등)까지 모두 모델에 노출된다.
 - 그래서 짧은 스킬 하나가 PATH의 `nworks ... --json`을 부르게 한다. 스킬은 쓰는 명령만 적고, 쓰기 명령은 확인 절차를 붙인다(3.3).
-- 대가: 스킬은 로컬 셸 실행이 필요하다. Cowork(DC)에서 로컬 CLI가 실행되는지는 `jaix-win` 실측 결과를 따른다.
+- 대가: 스킬은 로컬 셸 실행이 필요하다. Cowork의 셸은 PC 본체가 아니라 Linux VM이라 로컬 CLI에 닿지 않는 것으로 본다. 그래서 3.1.1을 덧붙였다.
+
+#### 3.1.1 Cowork용 읽기 전용 MCP (2026-12-24)
+
+- Cowork는 로컬 stdio MCP만 PC 본체에서 띄워 VM으로 넘겨준다. 그래서 `nworks ... --json`을 부르는 얇은 서버(`mcp/server.mjs`)를 플러그인에 넣었다.
+- `nworks mcp`는 쓰지 않는다. 위의 분량·노출 문제가 그대로이기 때문이다.
+- 도구는 읽기 6개뿐이다: 캘린더 일정, 드라이브·공유드라이브 목록, 드라이브 내려받기, 메일 목록·읽기. 올리기·일정 등록 등 쓰기는 넣지 않는다. 문서 속에 숨은 지시로 도구가 불리는 위험 때문이다.
+- 셸이 있는 곳(터미널, Code 탭, Codex, Hermes)은 지금처럼 스킬 + CLI를 쓴다. 자격증명도 CLI와 같은 본인 로그인을 쓴다.
 
 ### 3.2 저장소와 플러그인 형태
 
@@ -52,7 +59,7 @@
   - `skills/works/SKILL.md` (TS-FORMAT-3)
   - `runtime.json` — 런타임 선언(TS-RUNTIME-1): Node 최소 버전, nworks 정확한 버전과 npm 무결성 해시, 로그인 스코프 문자열
   - `.github/workflows/calver.yml` (TS-VER-2·3)
-  - `.mcp.json` 없음
+  - `.mcp.json` — Cowork용 읽기 전용 서버 하나(3.1.1)
 - 잠금 entry는 다른 도구와 같다(`url` 소스, 태그 + 40자 sha).
 
 `runtime.json` 예:
@@ -128,11 +135,11 @@
 
 ```markdown
 ### JAIX 편입 체크리스트 (docs/tool-standard.md)
-- [ ] TS-FORMAT-1-4 플러그인 루트(`/`): plugin.json(version 없음) · skills/works/SKILL.md · .mcp.json 없음(스킬 + CLI)
+- [ ] TS-FORMAT-1-4 플러그인 루트(`/`): plugin.json(version 없음) · skills/works/SKILL.md · .mcp.json(Cowork용 읽기 전용, 3.1.1)
 - [ ] TS-VER-2·3 저장소 루트 calver.yml, calver-tag.yml @<40자 SHA>
 - [ ] TS-LOCK-1·2 잠금 entry: https url + 40자 sha
-- [ ] TS-MCP-1 — (MCP 없음)
-- [ ] TS-MCP-4 — (MCP 없음)
+- [ ] TS-MCP-1 — (Python MCP 아님, node로 띄움)
+- [ ] TS-MCP-4 실제 .mcp.json 명령으로 initialize·tools/list 응답 (맥: _ / Windows: _)
 - [ ] TS-SKILL-1·2 호스트 중립, 스킬 기준 상대 경로
 - [ ] TS-TOKEN-1 상시 분량: ___ 토큰 (스킬 frontmatter만, 목표 300 이하)
 - [ ] TS-TOKEN-2 호출당 최대: ___ 토큰 (목표 1.5k 이하)
