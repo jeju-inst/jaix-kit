@@ -111,8 +111,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/jeju-inst/jaix-gw.git",
-        "ref": "v2026.11.27.7",
-        "sha": "a80618b0e437c9d6e8ec840c4aa66b3dcbcf617a"
+        "ref": "v2026.12.24.1",
+        "sha": "16ee1410693f36508530285d4aed21b882155b65"
       },
       "homepage": "https://github.com/jeju-inst/jaix-gw",
       "metadata": {
@@ -120,7 +120,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.27.7"
+      "version": "2026.12.24.1"
     },
     {
       "name": "mail-skill",
@@ -131,8 +131,8 @@
         "source": "git-subdir",
         "url": "https://github.com/z0nam/mail-skill.git",
         "path": "plugins/mail-skill",
-        "ref": "v2026.11.26.1",
-        "sha": "5380c907dcb7c826f7b54dc297a009b5f2214095"
+        "ref": "v2026.12.24.1",
+        "sha": "a1f0d8e14500056de8fbc0678c2d012dddc9bf5c"
       },
       "homepage": "https://github.com/z0nam/mail-skill",
       "metadata": {
@@ -140,7 +140,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.26.1"
+      "version": "2026.12.24.1"
     },
     {
       "name": "hwp2pdf",
@@ -150,8 +150,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/z0nam/hwp2pdf.git",
-        "ref": "v2026.12.11.2",
-        "sha": "8d01fae486660a35647e54a75eb243a6253515e5"
+        "ref": "v2026.12.24.1",
+        "sha": "e407189006f481e7cf7a1026a7dd9419cf7ca289"
       },
       "homepage": "https://github.com/z0nam/hwp2pdf",
       "metadata": {
@@ -159,7 +159,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.12.11.2"
+      "version": "2026.12.24.1"
     },
     {
       "name": "jaix-help",
@@ -209,8 +209,8 @@
       "source": {
         "source": "url",
         "url": "https://github.com/jeju-inst/jaix-works.git",
-        "ref": "v2026.11.10.1",
-        "sha": "660b848b860b1d6323ea5ca1294cb32c6b660d4a"
+        "ref": "v2026.12.24.1",
+        "sha": "cd4e962cce8b3f8ba67a18b819b6145259c1ae19"
       },
       "homepage": "https://github.com/jeju-inst/jaix-works",
       "metadata": {
@@ -218,7 +218,7 @@
           "refKind": "tag"
         }
       },
-      "version": "2026.11.10.1"
+      "version": "2026.12.24.1"
     }
   ]
 }
