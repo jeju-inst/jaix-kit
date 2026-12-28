@@ -8,3 +8,6 @@ installer/Output/
 installer/payload/
 uv.lock
 !installer/jaix.spec
+
+# 이 PC 에만 두는 작업물(제출 서류 등). 공개 저장소라 올리지 않는다
+_local/
