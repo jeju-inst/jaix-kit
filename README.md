@@ -53,7 +53,7 @@
 ## `jaix` CLI — 설치·점검·갱신 (`src/jaix/`)
 연구원 PC에서는 설치 프로그램 **`jaix-setup.exe`**(https://github.com/jeju-inst/jaix-kit/releases/latest/download/jaix-setup.exe, 관리자 권한 불필요)가 이것을 부른다.
 ### 처음 실행할 때 "Windows의 PC 보호" 창이 뜨면
-설치 파일에 코드 서명을 하지 않는다(비용 대비 효과가 낮아 하지 않기로 함). 그래서 SmartScreen이 막을 수 있다. 창에서 **추가 정보** → **실행**을 누른다. Windows 보안(Defender) 알림이 뜨면 허용하지 말고 AI센터로 연락한다.
+설치 파일에 아직 코드 서명이 없다(기관 인증서 심사 중 — [`docs/code-signing.md`](docs/code-signing.md)). 그래서 SmartScreen이 막을 수 있다. 창에서 **추가 정보** → **실행**을 누른다. Windows 보안(Defender) 알림이 뜨면 허용하지 말고 AI센터로 연락한다.
 연구원용 단계별 안내(그림 자리 포함)는 [`docs/install-guide.md`](docs/install-guide.md).
 
 <!-- 스크린샷 자리: jaix-win 실기(namun-ji) 때 ① 첫 경고 창 ② "추가 정보"를 누른 뒤 "실행" 버튼이 보이는 창 두 장을 docs/img/ 에 넣고 여기 링크한다 -->
@@ -110,9 +110,9 @@ claude plugin install calendar-worklog-ji@jaix
 [MIT](LICENSE). 이 저장소(jaix CLI·설치본·잠금 목록)에 한한다. 잠금 목록이 가리키는 각 도구는 그 저장소의 라이선스를 따른다.
 
 ## Code signing policy
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). *(신청 중 — 승인되면 그 판부터 서명된 `jaix-setup.exe` 를 낸다.)*
+Releases are not signed yet. Signing with Microsoft Azure Artifact Signing under the institute's name is being prepared; see [`docs/code-signing.md`](docs/code-signing.md).
 
-- **What is signed**: `jaix-setup.exe` and the `jaix.exe` / `jaixw.exe` it installs, built from this repository by `.github/workflows/jaix-setup.yml` (PyInstaller bootloader built from source).
+- **What will be signed**: `jaix-setup.exe` and the `jaix.exe` / `jaixw.exe` it installs, built from this repository by `.github/workflows/jaix-setup.yml` (PyInstaller bootloader built from source).
 - **Team roles**
   - Committers and reviewers: [jeju-inst/jaix-kit maintainers](https://github.com/jeju-inst/jaix-kit/graphs/contributors) — every change goes through a pull request with an automated review and CI.
   - Approvers (signing requests): [@z0nam](https://github.com/z0nam)

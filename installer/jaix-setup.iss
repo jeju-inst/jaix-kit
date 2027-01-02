@@ -41,8 +41,7 @@ ChangesEnvironment=yes
 RestartIfNeededByRun=no
 UninstallDisplayName={#AppName}
 SetupLogging=yes
-; 코드 서명 자리(jaix-kit#46): 인증서가 생기면 ISCC /Sjaixsign="signtool sign /fd sha256 ... $f" 로 넘기고 아래를 켠다
-; SignTool=jaixsign
+; 코드 서명은 여기가 아니라 CI(jaix-setup.yml)가 한다(docs/code-signing.md). 제거기(unins000.exe)는 아직 서명하지 않는다
 
 [Languages]
 Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
