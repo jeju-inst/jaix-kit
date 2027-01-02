@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # 코드 서명 때 Azure 에 OIDC 로 로그인(장기 비밀을 저장소에 두지 않는다)
 
 # 태그 빌드는 한 줄로 세운다(릴리스 생성이 겹치지 않게). PR·브랜치 빌드는 따로라 태그 빌드를 밀어내지 않는다.
 concurrency:
@@ -22,8 +23,12 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    # 서명은 묶음 태그 빌드이고 저장소 변수 JAIX_SIGN 이 on 일 때만 한다(켜는 법: docs/code-signing.md).
+    # Azure 쪽 신뢰는 이 환경 이름에 묶는다. 꺼져 있으면 빈 값이라 환경을 쓰지 않는다
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && vars.JAIX_SIGN == 'on' && 'release-signing' || '' }}
     env:
       GITHUB_TOKEN: ${{ github.token }}   # 런타임 릴리스 조회가 익명 한도에 걸리지 않게
+      SIGN: ${{ startsWith(github.ref, 'refs/tags/v') && vars.JAIX_SIGN == 'on' && 'on' || 'off' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -93,15 +98,31 @@ jobs:
           $upx = Get-ChildItem -Recurse dist\jaix -Include *.exe,*.dll,*.pyd | Where-Object { Select-String -Path $_.FullName -Pattern 'UPX!' -SimpleMatch -Quiet }
           if ($upx) { throw "UPX 로 싼 파일: $($upx.Name -join ', ')" }
 
-      # 코드 서명 자리(jaix-kit#46). 인증서가 생기면 시크릿을 넣고 이 단계를 켠다. 순서: 이 단계에서
-      # dist\jaix\jaix.exe·jaixw.exe 를 서명 → 설치본을 만든 뒤 installer\Output\jaix-setup.exe 도 서명(아래 Build installer 끝).
-      # Inno 의 [Setup] SignTool= 로 제거기(unins000.exe)까지 서명하려면 ISCC 에 /S 로 도구를 넘긴다.
-      - name: Sign binaries (자리만 — 인증서 준비 뒤 켬)
-        if: ${{ false }}
-        shell: pwsh
-        run: |
-          # signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f cert.pfx /p $env:SIGN_PASSWORD dist\jaix\jaix.exe dist\jaix\jaixw.exe
-          throw "서명 단계 미구현"
+      # 코드 서명(jaix-kit#46, Azure Artifact Signing). 켜는 법·설정값은 docs/code-signing.md.
+      # 순서가 중요하다: 실행파일을 먼저 서명해 설치본에 담고, 설치본을 만든 뒤 설치본도 서명한다.
+      # 켠 상태에서 서명이 실패하면 릴리스도 실패한다(서명 없는 판이 조용히 나가지 않게)
+      - name: Azure login (OIDC, signing only)
+        if: env.SIGN == 'on'
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e   # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign jaix.exe · jaixw.exe
+        if: env.SIGN == 'on'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82   # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\dist\jaix\jaix.exe
+            ${{ github.workspace }}\dist\jaix\jaixw.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          exclude-environment-credential: true   # azure/login 이 만든 Azure CLI 로그인만 쓴다
 
       - name: Install Inno Setup
         shell: pwsh
@@ -115,6 +136,44 @@ jobs:
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jaix-setup.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC 실패 $LASTEXITCODE" }
           Get-ChildItem installer\Output
+
+      - name: Sign jaix-setup.exe
+        if: env.SIGN == 'on'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82   # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\installer\Output\jaix-setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          exclude-environment-credential: true   # azure/login 이 만든 Azure CLI 로그인만 쓴다
+
+      - name: Verify signatures
+        if: env.SIGN == 'on'
+        shell: pwsh
+        env:
+          SIGNING_SUBJECT: ${{ vars.SIGNING_SUBJECT }}
+        run: |
+          if (-not $env:SIGNING_SUBJECT) { throw "저장소 변수 SIGNING_SUBJECT(인증서 게시자 이름)가 비어 있음" }
+          foreach ($f in 'dist\jaix\jaix.exe','dist\jaix\jaixw.exe','installer\payload\jaix\jaix.exe','installer\payload\jaix\jaixw.exe','installer\Output\jaix-setup.exe') {
+            $s = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($s.Status) · $($s.SignerCertificate.Subject) · 시각 $($s.TimeStamperCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "$f 서명 상태 $($s.Status): $($s.StatusMessage)" }
+            if ($s.SignerCertificate.GetNameInfo('SimpleName', $false) -ne $env:SIGNING_SUBJECT) { throw "$f 게시자가 다름" }
+            if (-not $s.TimeStamperCertificate) { throw "$f 타임스탬프 없음(인증서가 며칠 만에 만료되면 서명도 무효)" }
+          }
+          # 서명 뒤에도 PyInstaller 묶음이 그대로 도는지
+          .\dist\jaix\jaix.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "서명한 jaix.exe 가 안 돎: $LASTEXITCODE" }
+
+      # 뒤 단계는 외부 패키지(npm 등)를 깔고 돌린다. 서명 권한을 남겨 두지 않는다
+      - name: Azure logout
+        if: always() && env.SIGN == 'on'
+        shell: pwsh
+        run: az account clear
 
       - uses: actions/upload-artifact@v4
         with:
